@@ -1,0 +1,19 @@
+[package]
+name = "tour-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "tour"
+path = "src/main.rs"
+
+[dependencies]
+tour-core = { path = "../tour-core" }
+
+anyhow = { workspace = true }
+clap = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }

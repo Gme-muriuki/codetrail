@@ -1,0 +1,96 @@
+meta:
+  repo: a-mir-formality
+  issue: 47
+  issue_title: "Elaboration unsound in where-clause edge case"
+  generated_at: "2026-03-31"
+  model: null
+  cost_usd: null
+
+stops:
+  - id: stop-1
+    file: src/lib.rs
+    symbol: null
+    lines: null
+    why: >
+      Start here to get your bearings. This is the crate root — it declares
+      the top-level modules and gives you the lay of the land before diving
+      into any specific subsystem.
+
+      The three modules you care about for this issue are: elaborate, ty,
+      and check. Everything else is either infrastructure or an unrelated pass.
+    confidence: high
+    confidence_reason: "Standard entry point — always start here"
+    links:
+      - stop-2
+    notes: []
+
+  - id: stop-2
+    file: src/elaborate/mod.rs
+    symbol: null
+    lines: [1, 60]
+    why: >
+      This module owns the elaboration pass — the step that takes implicit
+      where-clauses and makes them explicit in the internal representation
+      before type checking begins.
+
+      The unsoundness in issue #47 originates somewhere in this pass. It is
+      inserting elaborated clauses without first checking that they are
+      well-formed in the current environment.
+    confidence: high
+    confidence_reason: "Issue title explicitly names elaboration"
+    links:
+      - stop-3
+    notes: []
+
+  - id: stop-3
+    file: src/elaborate/mod.rs
+    symbol: elaborate_predicates
+    lines: [84, 142]
+    why: >
+      This is the core function of the elaboration pass. It takes a list of
+      predicates and expands them by following trait impls and where-clauses
+      transitively.
+
+      The bug lives here or just below: the well-formedness check (wf_check)
+      is skipped on the higher-ranked predicate branch (the for<'a> path).
+      Look for the early-return around line 112 — that is where the check
+      should be and is not.
+    confidence: high
+    confidence_reason: "Niko's comment on the issue links directly to this function"
+    links:
+      - stop-4
+      - stop-5
+    notes: []
+
+  - id: stop-4
+    file: src/ty/predicate.rs
+    symbol: PredicateKind
+    lines: [1, 80]
+    why: >
+      Defines the predicate variants. The relevant case is HigherRanked —
+      the internal representation of for<'a> bounds. The bug only manifests
+      on this branch, which is why it is an edge case and not caught by the
+      existing tests.
+    confidence: high
+    confidence_reason: "Required to understand the branching logic in stop-3"
+    links:
+      - stop-5
+    notes: []
+
+  - id: stop-5
+    file: src/check/wf.rs
+    symbol: check_predicate_wf
+    lines: [45, 90]
+    why: >
+      The well-formedness checker for predicates. This is the guard that
+      should be called before inserting any elaborated predicate — and the
+      one that is missing on the higher-ranked path.
+
+      Your fix will involve calling this function (or a variant of it) from
+      the early-return path you found in elaborate_predicates. Study what
+      arguments it expects and verify you can construct them from the context
+      available at that call site.
+    confidence: high
+    confidence_reason: "This is the missing check — the fix calls or extends this function"
+    links: []
+    notes: []
